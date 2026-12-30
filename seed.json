@@ -1,0 +1,36 @@
+{
+  "rooms": [
+    {"name": "C101", "capacity": 50, "kind": "class"},
+    {"name": "C102", "capacity": 45, "kind": "class"},
+    {"name": "L201", "capacity": 40, "kind": "lab"},
+    {"name": "L202", "capacity": 35, "kind": "lab"}
+  ],
+  "teachers": [
+    {"name": "Dr. Ahmed"},
+    {"name": "Dr. Basma"},
+    {"name": "Dr. Karim"},
+    {"name": "Dr. Lina"}
+  ],
+  "cohorts": [
+    {"name": "CS-1", "size": 30, "working_days": ["Mon", "Tue", "Wed", "Thu", "Fri"]},
+    {"name": "CS-2", "size": 28, "working_days": ["Mon", "Tue", "Wed", "Thu"]}
+  ],
+  "courses": [
+    {"name": "Algorithms", "cohort": "CS-1", "teacher": "Dr. Ahmed", "theory_credits": 2, "lab_credits": 1},
+    {"name": "Databases", "cohort": "CS-1", "teacher": "Dr. Basma", "theory_credits": 2, "lab_credits": 1},
+    {"name": "Maths", "cohort": "CS-1", "teacher": "Dr. Karim", "theory_credits": 3, "lab_credits": 0},
+    {"name": "Networks", "cohort": "CS-1", "teacher": "Dr. Lina", "theory_credits": 2, "lab_credits": 1},
+    {"name": "Programming", "cohort": "CS-2", "teacher": "Dr. Ahmed", "theory_credits": 2, "lab_credits": 2},
+    {"name": "Data Structures", "cohort": "CS-2", "teacher": "Dr. Basma", "theory_credits": 3, "lab_credits": 0},
+    {"name": "Operating Systems", "cohort": "CS-2", "teacher": "Dr. Karim", "theory_credits": 2, "lab_credits": 1},
+    {"name": "Web Development", "cohort": "CS-2", "teacher": "Dr. Lina", "theory_credits": 1, "lab_credits": 1}
+  ],
+  "repeaters": [
+    {"name": "Sara", "cohort": "CS-2", "extra_courses": ["Algorithms"]},
+    {"name": "Omar", "cohort": "CS-1", "extra_courses": ["Data Structures"]}
+  ],
+  "teacher_unavailability": [
+    {"teacher": "Dr. Ahmed", "day": "Mon", "start": "08:30", "end": "10:30"},
+    {"teacher": "Dr. Karim", "day": "Fri", "start": "08:30", "end": "17:30"}
+  ]
+}
