@@ -11,6 +11,7 @@ from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from app.auth import ensure_sample_users, hash_password, make_token, read_token
+from app.chatbot import ChatService
 from app.cli import save_run
 from app.clash_checker import check_timetable
 from app.common import DAYS, SLOTS_PER_DAY, DataError, NoSolution, time_from_slot
@@ -27,6 +28,11 @@ class LoginBody(BaseModel):
 
 class GenerateBody(BaseModel):
     time_limit_seconds: int = 60
+
+
+class ChatBody(BaseModel):
+    message: str
+    history: list[dict] = []
 
 
 def _user_json(user):
@@ -60,6 +66,7 @@ def create_app(engine=None):
         allow_headers=["*"],
     )
     app.state.engine = engine
+    app.state.chat = ChatService(engine)
 
     def get_db():
         session = new_session(engine)
@@ -442,6 +449,42 @@ def create_app(engine=None):
         if run is None:
             raise HTTPException(status_code=404, detail="No timetable is published yet.")
         return build_view(session, run, user)
+
+    # --- admin chatbot (stage 3) -------------------------------------------
+
+    @app.get("/api/chat/status")
+    def chat_status(user: User = Depends(admin_only)):
+        return app.state.chat.ollama_status()
+
+    @app.post("/api/chat")
+    def chat(
+        body: ChatBody,
+        user: User = Depends(admin_only),
+        session: Session = Depends(get_db),
+    ):
+        result = app.state.chat.chat(body.history, body.message)
+        result["pending_seed"] = app.state.chat.pending_view()
+        return result
+
+    @app.get("/api/chat/seed")
+    def chat_pending_seed(user: User = Depends(admin_only)):
+        return {"pending_seed": app.state.chat.pending_view()}
+
+    @app.post("/api/chat/seed/confirm")
+    def chat_confirm_seed(
+        user: User = Depends(admin_only),
+        session: Session = Depends(get_db),
+    ):
+        result, error = app.state.chat.confirm_pending(session)
+        if error:
+            raise HTTPException(status_code=400, detail=error)
+        result["message"] = "Seed data loaded from the reviewed draft."
+        return result
+
+    @app.post("/api/chat/seed/discard")
+    def chat_discard_seed(user: User = Depends(admin_only)):
+        app.state.chat.discard_pending()
+        return {"message": "Seed draft discarded. Nothing was changed."}
 
     @app.get("/api/runs/{run_id}/export.csv")
     def export_csv(

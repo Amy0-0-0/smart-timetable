@@ -52,6 +52,14 @@ export default function Home() {
   const [myView, setMyView] = useState(null);
   const [viewMsg, setViewMsg] = useState(null);
 
+  const [chatOpen, setChatOpen] = useState(false);
+  const [chatStatus, setChatStatus] = useState(null);
+  const [chatInput, setChatInput] = useState("");
+  const [chatLog, setChatLog] = useState([]);
+  const [chatBusy, setChatBusy] = useState(false);
+  const [pendingSeed, setPendingSeed] = useState(null);
+  const [seedMsg, setSeedMsg] = useState(null);
+
   const logout = useCallback(() => {
     localStorage.removeItem("tt_token");
     setToken(null);
@@ -64,6 +72,10 @@ export default function Home() {
     setGenMsg(null);
     setRunsMsg(null);
     setViewMsg(null);
+    setChatLog([]);
+    setPendingSeed(null);
+    setSeedMsg(null);
+    setChatOpen(false);
   }, []);
 
   useEffect(() => {
@@ -110,6 +122,86 @@ export default function Home() {
     if (user.role === "admin") loadRuns(token);
     else loadMyTimetable(token);
   }, [token, user, loadRuns, loadMyTimetable]);
+
+  useEffect(() => {
+    if (!token || !user || user.role !== "admin") return;
+    api("/api/chat/status", {}, token)
+      .then((s) => setChatStatus(s))
+      .catch(() => setChatStatus({ available: false, reason: "Cannot check Ollama." }));
+    api("/api/chat/seed", {}, token)
+      .then((res) => setPendingSeed(res.pending_seed))
+      .catch(() => {});
+  }, [token, user]);
+
+  async function doChat(e) {
+    if (e) e.preventDefault();
+    const text = chatInput.trim();
+    if (!text || chatBusy) return;
+    const history = chatLog.filter((m) => m.role === "user" || m.role === "assistant").map((m) => ({
+      role: m.role,
+      content: m.content,
+    }));
+    setChatLog((log) => [...log, { role: "user", content: text }]);
+    setChatInput("");
+    setChatBusy(true);
+    try {
+      const res = await api("/api/chat", { method: "POST", json: { message: text, history } }, token);
+      setChatLog((log) => [
+        ...log,
+        {
+          role: "assistant",
+          content: res.reply || "(no reply)",
+          offline: res.ollama === false,
+          timetable: res.timetable || null,
+          generation: res.generation || null,
+        },
+      ]);
+      if (res.pending_seed !== undefined) setPendingSeed(res.pending_seed);
+      if (res.ollama === false) setChatStatus({ available: false, model: chatStatus?.model, reason: "Ollama is offline." });
+    } catch (err) {
+      setChatLog((log) => [...log, { role: "assistant", content: errorText(err), offline: true }]);
+    } finally {
+      setChatBusy(false);
+    }
+  }
+
+  async function doConfirmSeed() {
+    setBusy("seed-confirm");
+    setSeedMsg(null);
+    try {
+      const res = await api("/api/chat/seed/confirm", { method: "POST" }, token);
+      const counts = Object.entries(res.counts).map(([k, v]) => `${k}: ${v}`).join(", ");
+      setSeedMsg({
+        type: res.solvable ? "ok" : "info",
+        text:
+          `Seed draft loaded (${counts}). ` +
+          (res.solvable ? "The data can be solved." : "The data is saved, but no timetable is possible:"),
+        problems: res.reasons,
+      });
+      setPendingSeed(null);
+      setPreview(null);
+      setGenMsg(null);
+      loadRuns(token);
+    } catch (err) {
+      setSeedMsg({ type: "error", text: errorText(err) });
+    } finally {
+      setBusy("");
+    }
+  }
+
+  async function doDiscardSeed() {
+    setBusy("seed-discard");
+    setSeedMsg(null);
+    try {
+      await api("/api/chat/seed/discard", { method: "POST" }, token);
+      setPendingSeed(null);
+      setSeedMsg({ type: "info", text: "Seed draft discarded. Nothing was changed." });
+    } catch (err) {
+      setSeedMsg({ type: "error", text: errorText(err) });
+    } finally {
+      setBusy("");
+    }
+  }
 
   async function doLogin(e) {
     e.preventDefault();
@@ -335,6 +427,133 @@ export default function Home() {
 
       {user.role === "admin" && (
         <>
+          <div className="card">
+            <h2>Admin assistant</h2>
+            <p className="hint">
+              Uses Ollama with Llama 3.1 and tool calling. It can check data, generate a draft,
+              show a timetable, explain failures and turn a pasted course list into a seed draft.
+              It never assigns classes, invents data, runs SQL or publishes. The rest of the app
+              still works when Ollama is off.
+            </p>
+            <p className="hint">
+              Assistant status:{" "}
+              {chatStatus === null
+                ? "checking…"
+                : chatStatus.available
+                ? `online (${chatStatus.model})`
+                : `offline — ${chatStatus.reason || "Ollama is not reachable."}`}
+            </p>
+            <div className="row">
+              <button className="secondary" onClick={() => setChatOpen((v) => !v)}>
+                {chatOpen ? "Hide assistant" : "Open assistant"}
+              </button>
+              {chatLog.length > 0 && (
+                <button className="secondary" onClick={() => setChatLog([])}>
+                  Clear chat
+                </button>
+              )}
+            </div>
+            {chatOpen && (
+              <div className="chat">
+                <div className="chat-log">
+                  {chatLog.length === 0 && (
+                    <p className="hint">
+                      Try: &quot;check the data&quot;, &quot;generate a draft&quot;, &quot;show the timetable&quot;,
+                      &quot;why did generation fail?&quot;, or paste a course list like
+                      {" "}
+                      <code>Course: Algorithms, CS-1, Dr. Ahmed, 2, 1</code> with Room, Cohort and
+                      Teacher lines.
+                    </p>
+                  )}
+                  {chatLog.map((m, i) => (
+                    <div key={i} className={"chat-msg " + m.role + (m.offline ? " offline" : "")}>
+                      <div className="chat-role">{m.role === "user" ? "Admin" : "Assistant"}</div>
+                      <div className="chat-text">{m.content}</div>
+                      {m.generation && (
+                        <div className="hint" style={{ marginTop: 6 }}>
+                          Generation result: run #{m.generation.run_id} · {m.generation.status}
+                          {m.generation.gaps !== undefined && m.generation.gaps !== null
+                            ? ` · ${m.generation.gaps} gap hour(s)`
+                            : ""}
+                          {" · not published"}
+                        </div>
+                      )}
+                      {m.timetable && m.timetable.text && (
+                        <pre className="seed-json chat-table">{m.timetable.text}</pre>
+                      )}
+                    </div>
+                  ))}
+                  {chatBusy && <p className="hint">Assistant is thinking…</p>}
+                </div>
+                <form className="row" onSubmit={doChat}>
+                  <textarea
+                    rows={3}
+                    placeholder="Ask the assistant or paste a course list…"
+                    value={chatInput}
+                    onChange={(e) => setChatInput(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" && !e.shiftKey) doChat(e);
+                    }}
+                    style={{ flex: 1, minWidth: 240, fontFamily: "inherit", fontSize: 14 }}
+                  />
+                  <button type="submit" disabled={chatBusy || !chatInput.trim()}>
+                    {chatBusy ? "Sending…" : "Send"}
+                  </button>
+                </form>
+              </div>
+            )}
+            {pendingSeed && (
+              <div className="seed-review">
+                <h3>Seed draft for review</h3>
+                <p className="hint">
+                  This draft is not loaded yet. Review it, then press Load to replace the stored
+                  data and remove old runs. Load only works when the draft is valid.
+                </p>
+                {pendingSeed.missing && pendingSeed.missing.length > 0 && (
+                  <div className="msg info">
+                    <div>Missing information — ask the assistant or paste a corrected list:</div>
+                    <ul>
+                      {pendingSeed.missing.map((p, i) => (
+                        <li key={i}>{p}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+                {pendingSeed.problems && pendingSeed.problems.length > 0 && (
+                  <div className="msg error">
+                    <div>Validation problems (not loaded):</div>
+                    <ul>
+                      {pendingSeed.problems.map((p, i) => (
+                        <li key={i}>{p}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+                {pendingSeed.valid && (
+                  <div className="msg ok">The draft is valid and ready to load.</div>
+                )}
+                <pre className="seed-json">{JSON.stringify(pendingSeed.seed, null, 2)}</pre>
+                <div className="row">
+                  <button
+                    className="success"
+                    onClick={doConfirmSeed}
+                    disabled={!pendingSeed.valid || busy === "seed-confirm"}
+                  >
+                    {busy === "seed-confirm" ? "Loading…" : "Load this seed"}
+                  </button>
+                  <button
+                    className="secondary"
+                    onClick={doDiscardSeed}
+                    disabled={busy === "seed-discard"}
+                  >
+                    Discard
+                  </button>
+                </div>
+              </div>
+            )}
+            <Msg info={seedMsg} />
+          </div>
+
           <div className="card">
             <h2>1. Upload seed file</h2>
             <p className="hint">

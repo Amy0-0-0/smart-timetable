@@ -323,3 +323,96 @@ table.grid td {
   color: #5a6678;
   font-size: 13px;
 }
+
+/* admin chatbot */
+.chat {
+  margin-top: 14px;
+  border-top: 1px solid #e8ecf3;
+  padding-top: 14px;
+}
+
+.chat-log {
+  max-height: 420px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.chat-msg {
+  padding: 10px 12px;
+  border-radius: 8px;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.chat-msg.user {
+  background: #eef3ff;
+  color: #1e3a8a;
+  align-self: flex-end;
+  max-width: 85%;
+}
+
+.chat-msg.assistant {
+  background: #f4f6fa;
+  color: #1c2430;
+  max-width: 95%;
+}
+
+.chat-msg.assistant.offline {
+  background: #fff4e0;
+  color: #8a5a00;
+}
+
+.chat-role {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  opacity: 0.65;
+  margin-bottom: 3px;
+}
+
+.chat-text {
+  white-space: pre-wrap;
+  font-family: "Consolas", "Courier New", monospace;
+  font-size: 13px;
+}
+
+.chat-table {
+  background: #fff;
+  color: #1c2430;
+  border: 1px solid #d7deea;
+  max-height: none;
+}
+
+textarea {
+  border: 1px solid #c9d2e0;
+  border-radius: 8px;
+  padding: 9px 12px;
+  resize: vertical;
+}
+
+.seed-review {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid #e8ecf3;
+}
+
+.seed-review h3 {
+  margin: 0 0 6px;
+  font-size: 15px;
+  color: #16243a;
+}
+
+.seed-json {
+  background: #16243a;
+  color: #e6edf7;
+  border-radius: 8px;
+  padding: 12px;
+  font-size: 12px;
+  line-height: 1.45;
+  overflow-x: auto;
+  max-height: 360px;
+  margin: 12px 0;
+}
