@@ -1,5 +1,5 @@
 import os
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, inspect, text
 from sqlalchemy.orm import sessionmaker
 from app.models import Base
 
@@ -16,6 +16,20 @@ def make_engine(url=None):
 
 def init_db(engine):
     Base.metadata.create_all(engine)
+    # Add stage 2 columns to a timetable_runs table made by stage 1.
+    columns = {c["name"] for c in inspect(engine).get_columns("timetable_runs")}
+    with engine.begin() as conn:
+        if "published" not in columns:
+            conn.execute(
+                text(
+                    "ALTER TABLE timetable_runs "
+                    "ADD COLUMN published BOOLEAN NOT NULL DEFAULT FALSE"
+                )
+            )
+        if "published_at" not in columns:
+            conn.execute(
+                text("ALTER TABLE timetable_runs ADD COLUMN published_at TIMESTAMP NULL")
+            )
 
 
 def new_session(engine):

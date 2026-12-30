@@ -1,5 +1,5 @@
 from datetime import datetime, timezone
-from sqlalchemy import JSON, DateTime, ForeignKey, Integer, String, Text
+from sqlalchemy import JSON, Boolean, DateTime, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 
@@ -70,6 +70,21 @@ class TimetableRun(Base):
     gaps: Mapped[int | None] = mapped_column(Integer, nullable=True)
     time_limit_seconds: Mapped[int] = mapped_column(Integer, default=60)
     message: Mapped[str | None] = mapped_column(Text, nullable=True)
+    published: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    published_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True, default=None
+    )
+
+
+class User(Base):
+    __tablename__ = "users"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    username: Mapped[str] = mapped_column(String(100), unique=True)
+    password_hash: Mapped[str] = mapped_column(String(128))
+    role: Mapped[str] = mapped_column(String(20))  # "admin", "teacher", "student"
+    teacher_name: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    cohort_name: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    repeater_name: Mapped[str | None] = mapped_column(String(100), nullable=True)
 
 
 class ScheduledSession(Base):
