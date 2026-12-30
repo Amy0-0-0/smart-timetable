@@ -428,21 +428,21 @@ export default function Home() {
       {user.role === "admin" && (
         <>
           <div className="card">
-            <h2>Admin assistant</h2>
-            <p className="hint">
-              Uses Ollama with Llama 3.1 and tool calling. It can check data, generate a draft,
-              show a timetable, explain failures and turn a pasted course list into a seed draft.
-              It never assigns classes, invents data, runs SQL or publishes. The rest of the app
-              still works when Ollama is off.
-            </p>
-            <p className="hint">
-              Assistant status:{" "}
-              {chatStatus === null
-                ? "checking…"
-                : chatStatus.available
-                ? `online (${chatStatus.model})`
-                : `offline — ${chatStatus.reason || "Ollama is not reachable."}`}
-            </p>
+            <h2>
+              Admin assistant{" "}
+              <span
+                className={
+                  "pill " +
+                  (chatStatus === null ? "draft" : chatStatus.available ? "published" : "infeasible")
+                }
+              >
+                {chatStatus === null
+                  ? "checking…"
+                  : chatStatus.available
+                  ? `online · ${chatStatus.model}`
+                  : "offline"}
+              </span>
+            </h2>
             <div className="row">
               <button className="secondary" onClick={() => setChatOpen((v) => !v)}>
                 {chatOpen ? "Hide assistant" : "Open assistant"}
@@ -456,15 +456,7 @@ export default function Home() {
             {chatOpen && (
               <div className="chat">
                 <div className="chat-log">
-                  {chatLog.length === 0 && (
-                    <p className="hint">
-                      Try: &quot;check the data&quot;, &quot;generate a draft&quot;, &quot;show the timetable&quot;,
-                      &quot;why did generation fail?&quot;, or paste a course list like
-                      {" "}
-                      <code>Course: Algorithms, CS-1, Dr. Ahmed, 2, 1</code> with Room, Cohort and
-                      Teacher lines.
-                    </p>
-                  )}
+                  {chatLog.length === 0 && <p className="hint">Ask the assistant…</p>}
                   {chatLog.map((m, i) => (
                     <div key={i} className={"chat-msg " + m.role + (m.offline ? " offline" : "")}>
                       <div className="chat-role">{m.role === "user" ? "Admin" : "Assistant"}</div>
@@ -505,10 +497,6 @@ export default function Home() {
             {pendingSeed && (
               <div className="seed-review">
                 <h3>Seed draft for review</h3>
-                <p className="hint">
-                  This draft is not loaded yet. Review it, then press Load to replace the stored
-                  data and remove old runs. Load only works when the draft is valid.
-                </p>
                 {pendingSeed.missing && pendingSeed.missing.length > 0 && (
                   <div className="msg info">
                     <div>Missing information — ask the assistant or paste a corrected list:</div>
@@ -556,10 +544,6 @@ export default function Home() {
 
           <div className="card">
             <h2>1. Upload seed file</h2>
-            <p className="hint">
-              The whole timetable data comes from one JSON file. Upload replaces the stored data and
-              removes old runs.
-            </p>
             <div className="row">
               <input
                 type="file"
@@ -575,10 +559,6 @@ export default function Home() {
 
           <div className="card">
             <h2>2. Check data</h2>
-            <p className="hint">
-              Checks the data stored in the database: structure, room capacity, working days and
-              teacher availability.
-            </p>
             <div className="row">
               <button className="secondary" onClick={doCheck} disabled={busy === "check"}>
                 {busy === "check" ? "Checking…" : "Check data"}
@@ -589,10 +569,6 @@ export default function Home() {
 
           <div className="card">
             <h2>3. Generate timetable</h2>
-            <p className="hint">
-              Builds a draft from the data in the database. It does not reload any seed file. The
-              clash checker must accept the draft before it can be published.
-            </p>
             <div className="row">
               <label className="hint">
                 Time limit (seconds):{" "}

@@ -8,12 +8,11 @@ export default function TimetableGrid({ view }) {
     return (
       <div className="card">
         <h2>Weekly timetable</h2>
-        <p className="hint">There are no working days or courses for this account in the timetable.</p>
+        <p className="hint">No working days or courses for this account.</p>
       </div>
     );
   }
 
-  // Map each (day, slot) to the sessions that cover that slot.
   const cells = {};
   for (const s of sessions) {
     for (let slot = s.start_slot; slot < s.end_slot; slot++) {
@@ -27,14 +26,18 @@ export default function TimetableGrid({ view }) {
     <div className="card">
       <h2 className="grid-title">Weekly timetable — {title}</h2>
       <p className="grid-sub">
-        Run #{run.id} · status {run.status}
-        {run.gaps !== null && run.gaps !== undefined ? ` · ${run.gaps} gap hour(s)` : ""}
-        {run.published ? " · published" : " · draft preview"}
+        <span className="pill">Run #{run.id}</span>{" "}
+        <span className={"pill " + run.status}>{run.status}</span>{" "}
+        {run.gaps !== null && run.gaps !== undefined ? (
+          <span className="pill">{run.gaps} gap hour(s)</span>
+        ) : null}{" "}
+        <span className={"pill " + (run.published ? "published" : "draft")}>
+          {run.published ? "published" : "draft preview"}
+        </span>
       </p>
       {repeater && repeater.extra_courses && repeater.extra_courses.length > 0 && (
         <p className="grid-sub">
-          Repeater {repeater.name}. Extra courses shown in orange:{" "}
-          {repeater.extra_courses.join(", ")}.
+          Repeater {repeater.name}. Extra courses: {repeater.extra_courses.join(", ")}.
         </p>
       )}
       <div className="grid-wrap">
@@ -58,7 +61,7 @@ export default function TimetableGrid({ view }) {
                   if (!items.length) {
                     return (
                       <td key={day}>
-                        <div className="break">BREAK</div>
+                        <div className="break">—</div>
                       </td>
                     );
                   }
